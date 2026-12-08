@@ -133,3 +133,24 @@ def test_github_workflow_and_scheduler_cron():
     run_content = run_path.read_text(encoding="utf-8")
     assert 'hour="2,13"' in run_content
     assert 'minute="30"' in run_content
+
+
+@pytest.mark.asyncio
+async def test_web_lifespan_schedules_startup_catchup(monkeypatch):
+    """Verify web lifespan initializes scheduler and schedules startup catch-up without NameError."""
+    import job_digest.web as web_mod
+
+    monkeypatch.delenv("TESTING", raising=False)
+    monkeypatch.setenv("ENABLE_IN_APP_SCHEDULER", "true")
+
+    mock_scheduler = MagicMock()
+    mock_scheduler.running = True
+
+    with patch("apscheduler.schedulers.asyncio.AsyncIOScheduler", return_value=mock_scheduler), \
+         patch.object(web_mod.logger, "warning") as mock_warn:
+        async with web_mod.lifespan(web_mod.app):
+            pass
+
+    mock_scheduler.start.assert_called_once()
+    mock_scheduler.shutdown.assert_called_once_with(wait=False)
+    mock_warn.assert_not_called()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import logging
 import os
@@ -52,6 +53,7 @@ async def lifespan(app: FastAPI):
     """Manage application startup and shutdown lifecycle, including precision in-app scheduler."""
     global app_scheduler
     enable_scheduler = os.getenv("ENABLE_IN_APP_SCHEDULER", "true").lower() in ("true", "1", "yes")
+    catchup_task: Optional[asyncio.Task[Any]] = None
 
     if enable_scheduler and not os.getenv("TESTING"):
         try:
@@ -104,11 +106,14 @@ async def lifespan(app: FastAPI):
                 except Exception as exc:
                     logger.debug(f"[Scheduler] Startup catch-up check skipped: {exc}")
 
-            asyncio.create_task(startup_catchup())
+            catchup_task = asyncio.create_task(startup_catchup())
         except Exception as e:
             logger.warning(f"[Scheduler] Failed to initialize in-app scheduler: {e}")
 
     yield
+
+    if catchup_task and not catchup_task.done():
+        catchup_task.cancel()
 
     if app_scheduler and app_scheduler.running:
         app_scheduler.shutdown(wait=False)
