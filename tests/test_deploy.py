@@ -37,6 +37,29 @@ def test_client_and_session():
     session.close()
 
 
+def test_ping_keepalive_public_without_db():
+    """Verify /ping (GET and HEAD) returns HTTP 200 without invoking get_db."""
+    def fail_if_called():
+        raise AssertionError("get_db should not be called by /ping")
+
+    app.dependency_overrides[get_db] = fail_if_called
+    client = TestClient(app)
+
+    try:
+        get_resp = client.get("/ping")
+        assert get_resp.status_code == 200
+        data = get_resp.json()
+        assert data["status"] == "ok"
+        assert data["app"] == "job-digest-agent"
+        assert "uptime_seconds" in data
+        assert "timestamp" in data
+
+        head_resp = client.head("/ping")
+        assert head_resp.status_code == 200
+    finally:
+        app.dependency_overrides.clear()
+
+
 def test_health_check_public_and_healthy(test_client_and_session):
     """Verify /health is publicly accessible without login and returns HTTP 200."""
     client, session = test_client_and_session

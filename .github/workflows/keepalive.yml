@@ -22,8 +22,8 @@ jobs:
           fi
           # Strip trailing slash if present
           CLEAN_URL="${RENDER_APP_URL%/}"
-          if [[ "$CLEAN_URL" != */health ]]; then
-            TARGET_URL="${CLEAN_URL}/health"
+          if [[ "$CLEAN_URL" != */health && "$CLEAN_URL" != */ping ]]; then
+            TARGET_URL="${CLEAN_URL}/ping"
           else
             TARGET_URL="$CLEAN_URL"
           fi

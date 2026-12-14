@@ -55,9 +55,10 @@ def get_engine(database_url: Optional[str] = None) -> Engine:
         is_sqlite = target_url.startswith("sqlite")
         connect_args = {}
         if not is_sqlite:
-            # Needed for Supabase transaction poolers (PgBouncer)
+            # Needed for Supabase transaction poolers (PgBouncer) and fast failure on unreachable DB
             connect_args = {
-                "prepare_threshold": None  # disable server-side prepared statements in psycopg3
+                "prepare_threshold": None,  # disable server-side prepared statements in psycopg3
+                "connect_timeout": 10,
             }
 
         _engine = create_engine(

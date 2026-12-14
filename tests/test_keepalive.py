@@ -46,6 +46,24 @@ def test_ping_health_endpoint_already_has_health():
         assert called_url == "https://my-app.onrender.com/health"
 
 
+def test_ping_health_endpoint_preserves_ping_path():
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.headers = {"content-type": "application/json"}
+    mock_resp.json.return_value = {"status": "ok"}
+
+    with patch("httpx.Client") as mock_client_cls:
+        mock_client = MagicMock()
+        mock_client.__enter__.return_value = mock_client
+        mock_client.get.return_value = mock_resp
+        mock_client_cls.return_value = mock_client
+
+        res = ping_health_endpoint("https://my-app.onrender.com/ping")
+        assert res is True
+        called_url = mock_client.get.call_args[0][0]
+        assert called_url == "https://my-app.onrender.com/ping"
+
+
 def test_ping_health_endpoint_failure():
     mock_resp = MagicMock()
     mock_resp.status_code = 500

@@ -172,8 +172,25 @@ SERVER_START_TIME = datetime.now(timezone.utc)
 
 
 # ==============================================================================
-# Health Check Endpoint (For Cloud Monitoring & Uptime Keepalive)
+# Lightweight Keepalive & Health Check Endpoints
 # ==============================================================================
+
+@app.api_route("/ping", methods=["GET", "HEAD"])
+async def ping_keepalive():
+    """
+    Lightweight keepalive endpoint for external uptime monitors (cron-job.org, UptimeRobot).
+    Returns HTTP 200 without querying the database so DB cold-starts or blips
+    never trigger false keepalive failures or wake serverless PostgreSQL 24/7.
+    """
+    uptime_seconds = int((datetime.now(timezone.utc) - SERVER_START_TIME).total_seconds())
+    return {
+        "status": "ok",
+        "app": "job-digest-agent",
+        "uptime_seconds": uptime_seconds,
+        "scheduler": "running" if (app_scheduler and app_scheduler.running) else "disabled",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
+
 
 @app.get("/health")
 async def health_check(response: Response, session: Optional[Session] = Depends(get_db)):

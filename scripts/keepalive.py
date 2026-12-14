@@ -37,7 +37,7 @@ def ping_health_endpoint(target_url: str, timeout: float = DEFAULT_TIMEOUT) -> b
         True if the service responded with HTTP 200, False otherwise.
     """
     clean_url = target_url.strip().rstrip("/")
-    if not clean_url.endswith("/health"):
+    if not clean_url.endswith(("/health", "/ping")):
         health_url = f"{clean_url}/health"
     else:
         health_url = clean_url
